@@ -8,25 +8,94 @@
 
 {% block content %}
     <style>
-        /* 選択欄と表の間 */
+        /* 並び替え選択欄を固定する */
         .recent-comment-sort-form {
-            margin-bottom: 8px;
+            position: sticky;
+            top: var(--recent-comment-header-height, 0px);
+            background-color: #F3F3F3;
+            padding: 8px 0;
+            margin-bottom: 0;
+            z-index: 110;
+            box-shadow: 0 -2px 0 #F3F3F3,
+                        8px 0 0 #F3F3F3,
+                        -8px 0 0 #F3F3F3;
         }
 
+        /* 表全体を画面幅に合わせる */
         .recent-comment-table-wrap {
             width: 100%;
-            overflow-x: auto;
         }
 
+        /* 表 */
         .recent-comment-table {
             border-collapse: collapse;
-            width: 650px;
+            width: 100%;
+            table-layout: fixed;
         }
 
+        /* 表の見出し・データ */
         .recent-comment-table th,
         .recent-comment-table td {
-            border: 2px solid #999;
-            padding: 4px 6px;
+            border: 1px solid #999;
+            padding: 4px 3px;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+            vertical-align: top;
+            box-sizing: border-box;
+        }
+
+        /* 予定日列の幅 */
+        .recent-comment-table th:nth-child(1) {
+            width: 22%;
+        }
+
+        /* 予定日が途中で改行されないようにする */
+        .recent-comment-table td:nth-child(1) {
+            white-space: nowrap;
+        }
+
+        /* 対応列の幅 */
+        .recent-comment-table th:nth-child(2) {
+            width: 17%;
+        }
+
+        /* 担当者・投稿者列の幅 */
+        .recent-comment-table th:nth-child(3),
+        .recent-comment-table th:nth-child(4) {
+            width: 36px;
+        }
+
+        /* 担当者・投稿者を中央揃えにする */
+        .recent-comment-table td:nth-child(3),
+        .recent-comment-table td:nth-child(4) {
+            text-align: center;
+        }
+
+        /* コメント投稿日時 */
+        .recent-comment-datetime {
+            font-size: 12px;
+            color: #666666;
+            margin-top: 4px;
+        }
+
+        /* 担当者・投稿者の個人アイコン */
+        .recent-comment-member-icon {
+            width: 24px;
+            height: 24px;
+            object-fit: cover;
+            border-radius: 50%;
+            vertical-align: middle;
+        }
+
+        /* スクロールしても表の見出しを表示する */
+        .recent-comment-table th {
+            position: sticky;
+            top: calc(
+                var(--recent-comment-header-height, 0px)
+                + var(--recent-comment-sort-height, 0px)
+            );
+            background-color: #e2e5f0;
+            z-index: 90;
         }
     </style>
 
@@ -50,18 +119,15 @@
 
     {% if rows %}
         <div class="recent-comment-table-wrap">
-        {# border="1"→表に細い枠線をつける。border="0"→枠線はなし。#}
-        {# border-collapse: collapse;→枠線1本にする #}
         <table class="recent-comment-table">
             <thead>
                 {# tr→行。th→見出し。td→データ #}
                 <tr>
-                    <th>予定日付</th>
-                    <th>対応内容</th>
-                    <th>担当者</th>
-                    <th>コメント者</th>
-                    <th>コメント投稿日時</th>
-                    <th>コメント内容</th>
+                    <th>予定日</th>
+                    <th>対応</th>
+                    <th>担当</th>
+                    <th>投稿</th>
+                    <th>コメント</th>
                 </tr>
             </thead>
             <tbody>
@@ -75,23 +141,43 @@
                         </td>
                         <td>
                             {% if row.assigned_user %}
-                                {{ row.assigned_user.name|default:row.assigned_user.email }}
+                                {% if row.assigned_user.image %}
+                                    <img
+                                        src="{{ row.assigned_user.image.url }}"
+                                        alt="{{ row.assigned_user.name }}のアイコン"
+                                        title="{{ row.assigned_user.name }}"
+                                        class="recent-comment-member-icon"
+                                    >
+                                {% else %}
+                                    {{ row.assigned_user.name }}
+                                {% endif %}
                             {% else %}
                                 -
                             {% endif %}
                         </td>
                         <td>
                             {% if row.comment_user %}
-                                {{ row.comment_user.name|default:row.comment_user.email }}
+                                {% if row.comment_user.image %}
+                                    <img
+                                        src="{{ row.comment_user.image.url }}"
+                                        alt="{{ row.comment_user.name }}のアイコン"
+                                        title="{{ row.comment_user.name }}"
+                                        class="recent-comment-member-icon"
+                                    >
+                                {% else %}
+                                    {{ row.comment_user.name }}
+                                {% endif %}
                             {% else %}
                                 -
                             {% endif %}
                         </td>
                         <td>
-                            {{ row.created_at_display }}
-                        </td>
-                        <td>
-                            {{ row.body_preview }}
+                            <div class="recent-comment-body">
+                                {{ row.body_preview }}
+                            </div>
+                            <div class="recent-comment-datetime">
+                                {{ row.created_at_display }}
+                            </div>
                         </td>
                     </tr>
                 {% endfor %}
@@ -101,4 +187,33 @@
     {% else %}
         <p>コメントがありません</p>
     {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const header = document.querySelector(".app-page-header");
+        const sortForm = document.querySelector(".recent-comment-sort-form");
+
+        if (header && sortForm) {
+            function updateStickyHeights() {
+                // 共通ヘッダーの高さを取得する
+                document.documentElement.style.setProperty(
+                    "--recent-comment-header-height",
+                    header.getBoundingClientRect().height + "px"
+                );
+
+                // 並び替え選択欄の高さを取得する
+                document.documentElement.style.setProperty(
+                    "--recent-comment-sort-height",
+                    sortForm.getBoundingClientRect().height + "px"
+                );
+            }
+
+            updateStickyHeights();
+
+            window.addEventListener("resize", updateStickyHeights);
+        }
+    });
+</script>
 {% endblock %}
