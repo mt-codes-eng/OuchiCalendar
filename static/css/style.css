@@ -172,7 +172,7 @@ button.bottom-nav-item {
     color: inherit; /* 文字色も親要素と同じにする */
     cursor: pointer;
     font-size: 9px;
-    height: auto; /* 共通buttonで高さ28pxが指定されているため、ボトムナビでは高さを自動に戻す */
+    height: auto;  /* 共通ボタンの高さ指定を解除する */
     line-height: normal; /* 行の高さもブラウザ標準に戻す */
 }
 
@@ -278,6 +278,8 @@ main {
     top: 0;
     z-index: 200;
     background-color: #F3F3F3;
+    box-shadow: 8px 0 0 #F3F3F3,
+                -8px 0 0 #F3F3F3;
 }
 
 /* ヘッダー下のラインが不要な画面 */
