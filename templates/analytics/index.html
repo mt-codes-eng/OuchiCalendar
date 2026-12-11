@@ -49,6 +49,11 @@
         border: 2px solid #999;
         padding: 8px 12px;
     }
+
+    /* 集計回数が全員0回の場合の補足メッセージ */
+    .analytics-zero-message {
+        margin: 16px 0 0;
+    }
 </style>
 <div class="analytics-tabs">
     <a
@@ -126,6 +131,7 @@
             {% endfor %}
         </table>
 
+        {% if max_absence_count > 0 %}
         {# 棒グラフ #}
         <h3>欠席回数</h3>
         {# 棒グラフ全体 #}
@@ -136,19 +142,13 @@
                 height: 220px;
                 display: flex;
                 flex-direction: column;
-                {% if max_absence_count == 0 %}
-                    justify-content: flex-end;
-                {% else %}
-                    justify-content: space-between;
-                {% endif %}
+                justify-content: space-between;
                 margin-right: 8px;
                 font-size: 12px;
             ">
-                {% if max_absence_count != 0 %}
-                    <span>{{ max_absence_count }}</span>
-                    {% if half_absence_count != 0 and half_absence_count != max_absence_count %}
-                        <span>{{ half_absence_count|floatformat:"-1" }}</span>
-                    {% endif %}
+                <span>{{ max_absence_count }}</span>
+                {% if half_absence_count != 0 and half_absence_count != max_absence_count %}
+                    <span>{{ half_absence_count|floatformat:"-1" }}</span>
                 {% endif %}
                 <span>0</span>
             </div>
@@ -170,7 +170,6 @@
                         <div style="
                             width: 48px;
                             height: {{ row.percent }}%;
-                            min-height: 4px;
                             background-color: {{ row.color }};
                         "></div>
                     {% endfor %}
@@ -188,10 +187,16 @@
                             <div>{{ row.name }}</div>
                         </div>
                     {% endfor %}
+                </div>
             </div>
         </div>
+        {% else %}
+            <p class="guide-message analytics-zero-message">
+                この月の欠席はありません
+            </p>
+        {% endif %}
     {% else %}
-        <p>データがありません</p>
+        <p class="guide-message">データがありません</p>
     {% endif %}
 {% endif %}
 
@@ -222,6 +227,7 @@
             {% endfor %}
         </table>
 
+        {% if max_coordination_count > 0 %}
         {# 棒グラフ #}
         <h3>対応回数</h3>
         <div style="display: flex; max-width: 500px; margin-top: 16px;">
@@ -231,19 +237,13 @@
                 height: 220px;
                 display: flex;
                 flex-direction: column;
-                {% if max_coordination_count == 0 %}
-                    justify-content: flex-end;
-                {% else %}
-                    justify-content: space-between;
-                {% endif %}
+                justify-content: space-between;
                 margin-right: 8px;
                 font-size: 12px;
             ">
-                {% if max_coordination_count != 0 %}
-                    <span>{{ max_coordination_count }}</span>
-                    {% if half_coordination_count != 0 and half_coordination_count != max_coordination_count %}
-                        <span>{{ half_coordination_count|floatformat:"-1" }}</span>
-                    {% endif %}
+                <span>{{ max_coordination_count }}</span>
+                {% if half_coordination_count != 0 and half_coordination_count != max_coordination_count %}
+                    <span>{{ half_coordination_count|floatformat:"-1" }}</span>
                 {% endif %}
                 <span>0</span>
             </div>
@@ -265,7 +265,6 @@
                         <div style="
                             width: 48px;
                             height: {{ row.percent }}%;
-                            min-height: 4px;
                             background-color: {{ row.color }};
                         "></div>
                     {% endfor %}
@@ -287,8 +286,13 @@
 
             </div>
         </div>
+        {% else %}
+            <p class="guide-message analytics-zero-message">
+                この月の対応はありません
+            </p>
+        {% endif %}
     {% else %}
-        <p>データがありません</p>
+        <p class="guide-message">データがありません</p>
     {% endif %}
 {% endif %}
 </div>
