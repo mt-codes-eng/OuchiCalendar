@@ -55,18 +55,18 @@
         }
 
         /* 対応列の幅 */
-        .recent-comment-table th:nth-child(2) {
+        .recent-comment-table th:nth-child(3) {
             width: 17%;
         }
 
         /* 担当者・投稿者列の幅 */
-        .recent-comment-table th:nth-child(3),
+        .recent-comment-table th:nth-child(2),
         .recent-comment-table th:nth-child(4) {
             width: 36px;
         }
 
         /* 担当者・投稿者を中央揃えにする */
-        .recent-comment-table td:nth-child(3),
+        .recent-comment-table td:nth-child(2),
         .recent-comment-table td:nth-child(4) {
             text-align: center;
         }
@@ -124,8 +124,8 @@
                 {# tr→行。th→見出し。td→データ #}
                 <tr>
                     <th>予定日</th>
-                    <th>対応</th>
                     <th>担当</th>
+                    <th>対応</th>
                     <th>投稿</th>
                     <th>コメント</th>
                 </tr>
@@ -135,9 +135,6 @@
                     <tr onclick="location.href='{% url 'schedule:schedule_detail' row.schedule.id %}'" style="cursor: pointer;">
                         <td>
                             {{ row.schedule_date_display }}
-                        </td>
-                        <td>
-                            {{ row.coordination_display }}
                         </td>
                         <td>
                             {% if row.assigned_user %}
@@ -154,6 +151,9 @@
                             {% else %}
                                 -
                             {% endif %}
+                        </td>
+                        <td>
+                            {{ row.coordination_display }}
                         </td>
                         <td>
                             {% if row.comment_user %}
