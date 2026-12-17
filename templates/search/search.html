@@ -12,24 +12,60 @@
 <style>
   /* search.html専用 */
 
+  /* 検索フォーム */
+  .search-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
   /* 検索キーワード入力欄 */
   .search-keyword-input {
-    width: 260px;
-    max-width: 100%;
-    height: 40px;
+    flex: 1;
+    min-width: 0;
+    max-width: 260px;
+    height: 36px;
     padding: 6px 8px;
     font-size: 16px;
     box-sizing: border-box;
   }
 
-  /* 検索結果1件ごとの間隔 */
+  /* 検索ボタン */
+  .search-form button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* 日付ごとのグループの間隔 */
+  .search-date-group {
+    margin-top: 24px;
+  }
+
+  /* 日付の見出し */
+  .search-date-title {
+    font-size: 16px;
+    font-weight: bold;
+    margin: 0 0 8px;
+  }
+
+  /* 日付ごとの検索結果一覧 */
+  .search-date-group .list-reset {
+    margin: 0;
+  }
+
+  /* 同じ日付内の検索結果1件ごとの間隔 */
   .search-result-item {
-    margin-bottom: 16px;
+    margin-bottom: 12px;
+  }
+
+  /* 各日付の最後の検索結果には下余白を付けない */
+  .search-result-item:last-child {
+    margin-bottom: 0;
   }
 </style>
 
 {# method="get" にすると、URL に ?q=会議 のように検索キーワードが付く #}
-<form method="get">
+<form method="get" class="search-form">
     <input 
         type="text"
         name="q"
@@ -45,9 +81,11 @@
 
         {# 日付ごとのグループを1つずつ表示する #}
         {% for date_group in results_by_date %}
-            <div style="margin-top: 20px;">
+            <div class="search-date-group">
                 {# 例：2026/5/15（金）のような日付表示 #}
-                <p>{{ date_group.date_display }}</p>
+                <p class="search-date-title">
+                    {{ date_group.date_display }}
+                </p>
 
                 <ul class="list-reset">
                     {# その日付に含まれる予定・記録を1件ずつ表示する #} 
@@ -81,8 +119,7 @@
                                                     <img
                                                         src="{{ membership.user.image.url }}"
                                                         alt="{{ membership.user.name }}のアイコン"
-                                                        width="32"
-                                                        style="border-radius: 50%; vertical-align: middle;"
+                                                        class="member-icon"
                                                     >
                                                 {% endif %}
                                             {% endfor %}
@@ -93,8 +130,7 @@
                                                     <img
                                                         src="{{ membership.child.image.url }}"
                                                         alt="{{ membership.child.name }}のアイコン"
-                                                        width="32"
-                                                        style="border-radius: 50%; vertical-align: middle;"
+                                                        class="member-icon"
                                                     >
                                                 {% endif %}
                                             {% endfor %}
@@ -184,8 +220,7 @@
                                             <img
                                                 src="{{ record.child.image.url }}"
                                                 alt="{{ record.child.name }}のアイコン"
-                                                width="32"
-                                                style="border-radius: 50%; vertical-align: middle;"
+                                                class="member-icon"
                                             >
                                         {% endif %}
 
@@ -225,13 +260,12 @@
                                             <img
                                                 src="{{ record.child.image.url }}"
                                                 alt="{{ record.child.name }}のアイコン"
-                                                width="32"
-                                                style="border-radius: 50%; vertical-align: middle;"
+                                                class="member-icon"
                                             >
                                         {% endif %}
 
                                         {% if record.is_absent %}
-                                            <img src="{% static 'images/icons/house.svg' %}" alt="15" width="20" height="15">
+                                            <img src="{% static 'images/icons/house.svg' %}" alt="" width="20" height="15">
                                             欠席
                                         {% endif %}
 
@@ -253,7 +287,7 @@
         {% endfor %}
 
     {% else %}
-        <p class="guide-message">結果がありません</p>
+        <p class="guide-message">該当する予定・記録がありません</p>
     {% endif %}
 {% else %}
     <p class="guide-message">キーワードを入力して検索してください</p>
