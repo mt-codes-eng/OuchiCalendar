@@ -103,6 +103,44 @@ def _get_user_color(user, family):
 
     return "#cccccc"
 
+def _get_chart_scale(max_count):
+    """
+    最大集計回数に応じて、棒グラフの縦軸の最大値と目盛りを作る
+
+    例：
+    最大回数が3回 → 0、1、2、3
+    最大回数が7回 → 0、2、4、6、8
+    最大回数が12回 → 0、5、10、15
+    """
+    # 全員が0回の場合はグラフを表示しない
+    if max_count == 0:
+        return 0, []
+
+    # 目盛りの間隔を1、2、5、10、20、50…と調整する
+    base = 1
+
+    while True:
+        for multiplier in (1, 2, 5):
+            step = base * multiplier
+
+            # 最大値を目盛りの間隔に合わせて切り上げる
+            axis_max = ((max_count + step - 1) // step) * step
+
+            # 目盛りの区間が5つ以内になったら採用する
+            if axis_max // step <= 5:
+                ticks = []
+
+                # 各目盛りの数値と表示位置を作る
+                for value in range(0, axis_max + 1, step):
+                    ticks.append({
+                        "value": value,
+                        "percent": value / axis_max * 100,
+                    })
+
+                return axis_max, ticks
+
+        base *= 10
+
 @login_required
 def analytics_view(request):
     """
@@ -186,6 +224,9 @@ def analytics_view(request):
         if count > max_absence_count:
             max_absence_count = count
     
+    # グラフの縦軸の最大値と目盛りを取得する
+    absence_axis_max, absence_ticks = _get_chart_scale(max_absence_count)
+    
     # テンプレートに渡すためのリスト
     absence_rows = []
     
@@ -194,9 +235,9 @@ def analytics_view(request):
         count = absence_counts[child.id]
         # 棒グラフの高さ。最初は0にしておく
         percent = 0
-        # 最大値が0より大きい場合だけ計算する（0で割るエラーを防ぐため）
-        if max_absence_count > 0:
-            percent = int(count / max_absence_count * 100)
+        # 縦軸の最大値を基準に棒の高さを計算する
+        if absence_axis_max > 0:
+            percent = count / absence_axis_max * 100
 
         absence_rows.append({
             "name": child.name,
@@ -246,7 +287,10 @@ def analytics_view(request):
 
         if count > max_coordination_count:
             max_coordination_count = count
-    
+            
+    # グラフの縦軸の最大値と目盛りを取得する
+    coordination_axis_max, coordination_ticks = _get_chart_scale(max_coordination_count)
+
     # テンプレートに渡すためのリスト
     coordination_rows = []
         
@@ -255,9 +299,9 @@ def analytics_view(request):
         count = coordination_counts[user.id]
         # 棒グラフの高さ
         percent = 0
-        # 最大値が0より大きい場合だけ計算する
-        if max_coordination_count > 0:
-            percent = int(count / max_coordination_count * 100)
+        # 縦軸の最大値を基準に棒の高さを計算する
+        if coordination_axis_max > 0:
+            percent = count / coordination_axis_max * 100
         # 画面表示用のデータを追加する
         coordination_rows.append({
             "name": user.name or user.email,
@@ -267,10 +311,6 @@ def analytics_view(request):
         })
     # 大人メンバーの名前順に並び替える
     coordination_rows = sorted(coordination_rows, key=lambda row: row["name"])
-    
-    # 縦軸の中央目盛り
-    half_absence_count = max_absence_count / 2
-    half_coordination_count = max_coordination_count / 2
         
     # ⑤ テンプレートに渡すデータ
     context = {
@@ -284,9 +324,9 @@ def analytics_view(request):
         "coordination_rows": coordination_rows,
         # グラフの縦軸目盛り用
         "max_absence_count": max_absence_count,
-        "half_absence_count": half_absence_count,
+        "absence_ticks": absence_ticks,
         "max_coordination_count": max_coordination_count,
-        "half_coordination_count": half_coordination_count,
+        "coordination_ticks": coordination_ticks,
     }
 
     return render(request, "analytics/index.html", context)
