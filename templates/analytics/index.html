@@ -1,5 +1,6 @@
 <!-- templates/analytics/index.html -->
 {% extends "base_app.html" %}
+{% load l10n %}
 
 {% block title %}集計 | おうちカレンダー{% endblock %}
 
@@ -53,6 +54,110 @@
     /* 集計回数が全員0回の場合の補足メッセージ */
     .analytics-zero-message {
         margin: 16px 0 0;
+    }
+
+    /* 棒グラフ全体 */
+    .analytics-chart {
+        display: flex;
+        max-width: 500px;
+        margin-top: 16px;
+        padding-top: 8px;
+    }
+
+    /* 縦軸の目盛り */
+    .analytics-chart-axis {
+        position: relative;
+        height: 220px;
+        width: 32px;
+        flex-shrink: 0;
+        font-size: 14px;
+    }
+
+    /* 各目盛りの数値 */
+    .analytics-chart-tick {
+        position: absolute;
+        right: 8px;
+        transform: translateY(50%);
+    }
+
+    /* グラフ部分の横スクロール */
+    .analytics-chart-scroll {
+        flex: 1;
+        min-width: 0;
+        overflow-x: auto;
+        padding-top: 8px;
+        margin-top: -8px;
+    }
+
+    /* グラフ本体 */
+    .analytics-chart-main {
+        position: relative;
+        min-width: 100%;
+        width: max-content;
+    }
+
+    /* 棒を表示するエリア */
+    .analytics-chart-plot {
+        position: relative;
+        height: 220px;
+        border-left: 1px solid #333;
+        border-bottom: 1px solid #333;
+        box-sizing: content-box;
+    }
+
+    /* 横方向の補助線 */
+    .analytics-chart-gridline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 1px solid #D9D9D9;
+    }
+
+    /* 棒と名前の配置 */
+    .analytics-chart-columns {
+        display: flex;
+        gap: 8px;
+        padding: 0 8px;
+    }
+
+    /* 棒を配置する行 */
+    .analytics-chart-bars {
+        position: relative;
+        height: 100%;
+        align-items: flex-end;
+    }
+
+    /* 1人分の表示幅 */
+    .analytics-chart-column {
+        flex: 1 0 48px;
+        min-width: 48px;
+        text-align: center;
+    }
+
+    /* 棒を入れるエリア */
+    .analytics-chart-bar-slot {
+        height: 100%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+    }
+
+    /* 棒グラフの棒 */
+    .analytics-chart-bar {
+        width: 80%;
+        max-width: 48px;
+    }
+
+    /* 横軸の下の名前 */
+    .analytics-chart-names {
+        margin-top: 8px;
+        margin-left: 1px;
+        font-size: 14px;
+    }
+
+    /* 長い名前は折り返す */
+    .analytics-chart-name {
+        overflow-wrap: anywhere;
     }
 </style>
 <div class="analytics-tabs">
@@ -132,64 +237,69 @@
         </table>
 
         {% if max_absence_count > 0 %}
-        {# 棒グラフ #}
-        <h3>欠席回数</h3>
-        {# 棒グラフ全体 #}
-        <div style="display: flex; max-width: 500px; margin-top: 16px;">
+            {# 棒グラフ #}
+            <h3>欠席回数</h3>
 
-            {# 縦軸の目盛り #}
-            <div style="
-                height: 220px;
-                display: flex;
-                flex-direction: column;
-                justify-content: space-between;
-                margin-right: 8px;
-                font-size: 12px;
-            ">
-                <span>{{ max_absence_count }}</span>
-                {% if half_absence_count != 0 and half_absence_count != max_absence_count %}
-                    <span>{{ half_absence_count|floatformat:"-1" }}</span>
-                {% endif %}
-                <span>0</span>
-            </div>
+            <div class="analytics-chart">
 
-            {# グラフ本体 #}
-            <div style="flex: 1;">
-
-                {# 棒だけのエリア #}
-                <div style="
-                    display: flex;
-                    align-items: flex-end;
-                    gap: 24px;
-                    height: 220px;
-                    border-left: 1px solid #333;
-                    border-bottom: 1px solid #333;
-                    padding: 8px 8px 0 8px;
-                ">
-                    {% for row in absence_rows %}
-                        <div style="
-                            width: 48px;
-                            height: {{ row.percent }}%;
-                            background-color: {{ row.color }};
-                        "></div>
+                {# 縦軸の目盛り #}
+                <div class="analytics-chart-axis">
+                    {% for tick in absence_ticks %}
+                        <span
+                            class="analytics-chart-tick"
+                            style="bottom: {{ tick.percent|unlocalize }}%;"
+                        >
+                            {{ tick.value }}
+                        </span>
                     {% endfor %}
                 </div>
 
-                {# 横軸の下に名前を表示 #}
-                <div style="
-                    display: flex;
-                    gap: 24px;
-                    padding-left: 9px;
-                    margin-top: 8px;
-                ">
-                    {% for row in absence_rows %}
-                        <div style="width: 48px; text-align: center;">
-                            <div>{{ row.name }}</div>
+                {# グラフ部分の横スクロール #}
+                <div class="analytics-chart-scroll">
+                    <div class="analytics-chart-main">
+
+                        {# 棒を表示するエリア #}
+                        <div class="analytics-chart-plot">
+
+                            {# 横方向の補助線 #}
+                            {% for tick in absence_ticks %}
+                                {% if tick.value != 0 %}
+                                    <div
+                                        class="analytics-chart-gridline"
+                                        style="bottom: {{ tick.percent|unlocalize }}%;"
+                                    ></div>
+                                {% endif %}
+                            {% endfor %}
+
+                            {# 棒グラフ #}
+                            <div class="analytics-chart-columns analytics-chart-bars">
+                                {% for row in absence_rows %}
+                                    <div class="analytics-chart-column analytics-chart-bar-slot">
+                                        <div
+                                            class="analytics-chart-bar"
+                                            style="
+                                                height: {{ row.percent|unlocalize }}%;
+                                                background-color: {{ row.color }};
+                                            "
+                                        ></div>
+                                    </div>
+                                {% endfor %}
+                            </div>
                         </div>
-                    {% endfor %}
+
+                        {# 横軸の下に名前を表示 #}
+                        <div class="analytics-chart-columns analytics-chart-names">
+                            {% for row in absence_rows %}
+                                <div class="analytics-chart-column analytics-chart-name">
+                                    {{ row.name }}
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                    </div>
                 </div>
             </div>
-        </div>
+
         {% else %}
             <p class="guide-message analytics-zero-message">
                 この月の欠席はありません
@@ -228,64 +338,69 @@
         </table>
 
         {% if max_coordination_count > 0 %}
-        {# 棒グラフ #}
-        <h3>対応回数</h3>
-        <div style="display: flex; max-width: 500px; margin-top: 16px;">
+            {# 棒グラフ #}
+            <h3>対応回数</h3>
 
-            {# 縦軸の目盛り #}
-            <div style="
-                height: 220px;
-                display: flex;
-                flex-direction: column;
-                justify-content: space-between;
-                margin-right: 8px;
-                font-size: 12px;
-            ">
-                <span>{{ max_coordination_count }}</span>
-                {% if half_coordination_count != 0 and half_coordination_count != max_coordination_count %}
-                    <span>{{ half_coordination_count|floatformat:"-1" }}</span>
-                {% endif %}
-                <span>0</span>
-            </div>
+            <div class="analytics-chart">
 
-            {# グラフ本体 #}
-            <div style="flex: 1;">
-
-                {# 棒だけのエリア #}
-                <div style="
-                    display: flex;
-                    align-items: flex-end;
-                    gap: 24px;
-                    height: 220px;
-                    border-left: 1px solid #333;
-                    border-bottom: 1px solid #333;
-                    padding: 8px 8px 0 8px;
-                ">
-                    {% for row in coordination_rows %}
-                        <div style="
-                            width: 48px;
-                            height: {{ row.percent }}%;
-                            background-color: {{ row.color }};
-                        "></div>
+                {# 縦軸の目盛り #}
+                <div class="analytics-chart-axis">
+                    {% for tick in coordination_ticks %}
+                        <span
+                            class="analytics-chart-tick"
+                            style="bottom: {{ tick.percent|unlocalize }}%;"
+                        >
+                            {{ tick.value }}
+                        </span>
                     {% endfor %}
                 </div>
 
-                {# 横軸の下に名前を表示 #}
-                <div style="
-                    display: flex;
-                    gap: 24px;
-                    padding-left: 9px;
-                    margin-top: 8px;
-                ">
-                    {% for row in coordination_rows %}
-                        <div style="width: 48px; text-align: center;">
-                            <div>{{ row.name }}</div>
+                {# グラフ部分の横スクロール #}
+                <div class="analytics-chart-scroll">
+                    <div class="analytics-chart-main">
+
+                        {# 棒を表示するエリア #}
+                        <div class="analytics-chart-plot">
+
+                            {# 横方向の補助線 #}
+                            {% for tick in coordination_ticks %}
+                                {% if tick.value != 0 %}
+                                    <div
+                                        class="analytics-chart-gridline"
+                                        style="bottom: {{ tick.percent|unlocalize }}%;"
+                                    ></div>
+                                {% endif %}
+                            {% endfor %}
+
+                            {# 棒グラフ #}
+                            <div class="analytics-chart-columns analytics-chart-bars">
+                                {% for row in coordination_rows %}
+                                    <div class="analytics-chart-column analytics-chart-bar-slot">
+                                        <div
+                                            class="analytics-chart-bar"
+                                            style="
+                                                height: {{ row.percent|unlocalize }}%;
+                                                background-color: {{ row.color }};
+                                            "
+                                        ></div>
+                                    </div>
+                                {% endfor %}
+                            </div>
                         </div>
-                    {% endfor %}
-                </div>
 
+                        {# 横軸の下に名前を表示 #}
+                        <div class="analytics-chart-columns analytics-chart-names">
+                            {% for row in coordination_rows %}
+                                <div class="analytics-chart-column analytics-chart-name">
+                                    {{ row.name }}
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                    </div>
+                </div>
             </div>
-        </div>
+
         {% else %}
             <p class="guide-message analytics-zero-message">
                 この月の対応はありません
